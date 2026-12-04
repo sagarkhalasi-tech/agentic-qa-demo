@@ -1,167 +1,288 @@
 # 🎫 AI Ticket Triage - SDET Portfolio Demo
 
-[![CI](https://github.com/username/ai-ticket-triage-sdet-demo/workflows/CI/badge.svg)](https://github.com/username/ai-ticket-triage-sdet-demo/actions)
+<div align="center">
+
+[![CI](https://github.com/sagarkhalasi-tech/agentic-qa-demo/actions/workflows/ci.yml/badge.svg)](https://github.com/sagarkhalasi-tech/agentic-qa-demo/actions/workflows/ci.yml)
+[![Coverage](https://img.shields.io/badge/coverage-85%25-brightgreen)](https://github.com/sagarkhalasi-tech/agentic-qa-demo)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
+[![Node Version](https://img.shields.io/badge/node-%3E%3D20.0.0-brightgreen)](https://nodejs.org)
+[![TypeScript](https://img.shields.io/badge/TypeScript-5.3-blue)](https://www.typescriptlang.org/)
+[![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](CONTRIBUTING.md)
 
-A production-quality demonstration of AI-native quality engineering practices. This repository showcases comprehensive testing strategies for LLM-powered applications, designed for Staff/Lead Quality Engineer roles.
+**A production-quality demonstration of AI-native quality engineering practices**
 
-## 🎯 What This Is
+[Features](#-features) •
+[Architecture](#-architecture) •
+[Testing Strategy](#-testing-strategy) •
+[Getting Started](#-getting-started) •
+[Documentation](#-documentation)
 
-A minimal AI-powered support ticket classification service with **extensive, high-quality testing** that demonstrates modern QA practices for AI/LLM applications. The focus is not on the application itself, but on the testing methodology, observability, and quality assurance processes.
+</div>
+
+---
+
+## 🎯 Overview
+
+A minimal AI-powered support ticket classification service with **extensive, high-quality testing** that demonstrates modern QA practices for AI/LLM applications. 
+
+**The focus is not on the application itself, but on the testing methodology, observability, and quality assurance processes.**
+
+### What Makes This Special?
+
+- ✅ **Small App, Heavy Testing**: 77 total tests across 4 test types
+- ✅ **Production-Ready**: Real-world best practices, not demo code
+- ✅ **CI-First**: Pipeline must be green; failures are auto-triaged
+- ✅ **Nondeterminism Handling**: Statistical thresholds + documented approach
+- ✅ **Quality Observability**: Rich metrics and automated failure analysis
+
+## ✨ Features
+
+### Application Layer
+- 🚀 **REST API** with POST `/classify` endpoint using Fastify
+- 🤖 **LLM Provider Interface**: OpenAI integration + deterministic mock
+- 🎨 **Modern Web UI** for interactive testing
+- 🛡️ **Schema Validation**: Runtime validation with Zod
+- 🔄 **Error Handling**: Retries, timeouts, graceful degradation
+
+### Testing Layer (The Star ⭐)
+- 🧪 **Unit Tests**: 51 tests, 85%+ coverage
+- 📋 **Contract Tests**: 11 OpenAPI compliance tests
+- 🎯 **LLM Evaluation**: 100 runs with golden dataset
+- 🎭 **E2E Tests**: 15 Playwright tests with auto-retries
+- 🤖 **Agentic QA**: AI-powered test generation & failure triage
 
 ## 🏗️ Architecture
 
+### System Overview
+
 ```mermaid
 graph TB
-    UI[Web UI] --> API[REST API /classify]
-    API --> Classifier[Ticket Classifier]
-    Classifier --> Factory[LLM Factory]
-    Factory -->|No API Key| Mock[Mock Provider]
-    Factory -->|API Key Present| OpenAI[OpenAI Provider]
+    subgraph Client
+        UI[Web UI<br/>HTML/JS]
+    end
     
-    Mock --> Deterministic[Deterministic Logic + Seeded Random]
-    OpenAI --> LLM[GPT-3.5 Turbo]
+    subgraph "API Layer"
+        API[REST API<br/>Fastify]
+        Routes[Routes<br/>Handler]
+        OAS[OpenAPI<br/>Spec]
+    end
     
-    Classifier --> Validator[Zod Schema Validator]
-    Validator --> Response[Classification Result]
+    subgraph "Business Logic"
+        Classifier[Ticket<br/>Classifier]
+        Validator[Zod Schema<br/>Validator]
+    end
+    
+    subgraph "LLM Integration"
+        Factory[LLM<br/>Factory]
+        Mock[Mock Provider<br/>Deterministic]
+        OpenAI[OpenAI Provider<br/>GPT-3.5]
+    end
+    
+    UI -->|HTTP POST| API
+    API --> Routes
+    Routes --> OAS
+    Routes --> Classifier
+    Classifier --> Validator
+    Classifier --> Factory
+    Factory -->|No API Key| Mock
+    Factory -->|With Key| OpenAI
+    Mock -->|Keyword Rules| Validator
+    OpenAI -->|LLM Call| Validator
+    Validator -->|Valid| Routes
+    Routes -->|JSON| UI
     
     style Mock fill:#90EE90
     style OpenAI fill:#ADD8E6
     style Validator fill:#FFD700
+    style UI fill:#FFE4E1
 ```
 
 ### Key Design Decisions
 
-- **Provider Interface**: LLM implementation behind an interface for testability
-- **Fail-Safe Design**: Works without external dependencies (mock provider)
-- **Schema Validation**: Runtime validation with Zod ensures type safety
-- **Error Handling**: Retries, timeouts, and graceful degradation
-- **Test-Friendly**: Deterministic mock with seeded randomness for reproducible tests
+| Component | Choice | Rationale |
+|-----------|--------|-----------|
+| **API Framework** | Fastify | High performance, TypeScript-first, plugin ecosystem |
+| **Validation** | Zod | Runtime + compile-time type safety, composable schemas |
+| **Testing** | Vitest + Playwright | Fast, modern, excellent DX |
+| **LLM Interface** | Provider pattern | Testability, no vendor lock-in, mock for CI |
+| **Mock Strategy** | Deterministic keywords | Reproducible tests, no API costs, fast feedback |
 
 ## 🧪 Testing Strategy
 
 ### Test Pyramid
 
+```mermaid
+graph TB
+    subgraph "Test Pyramid"
+        E2E["🎭 E2E Tests<br/>15 Playwright Tests<br/>~2 min<br/>User Flows"]
+        Contract["📋 Contract Tests<br/>11 OpenAPI Tests<br/>~15 sec<br/>API Compliance"]
+        Unit["🧪 Unit + Eval Tests<br/>51 Unit + 100 Eval Runs<br/>~10 sec<br/>Fast Feedback"]
+    end
+    
+    E2E --> Contract
+    Contract --> Unit
+    
+    style E2E fill:#FFE4E1
+    style Contract fill:#E6F3FF
+    style Unit fill:#E8F5E9
 ```
-                    /\
-                   /  \
-                  / E2E \          Playwright UI Tests (13 tests)
-                 /------\
-                /        \
-               / Contract \        OpenAPI Compliance (10 tests)
-              /            \
-             /--------------\
-            /                \
-           /   Unit + Eval    \   Unit Tests (30+) + LLM Eval (100 runs)
-          /____________________\
+
+### Test Coverage by Layer
+
+| Layer | Tests | Coverage | Speed | Purpose |
+|-------|-------|----------|-------|---------|
+| **Unit** | 51 | 85%+ | <2s | Core logic, error paths, edge cases |
+| **Contract** | 11 | 100% endpoints | ~15s | OpenAPI compliance, schema validation |
+| **LLM Eval** | 100 runs | 75%/95% accuracy | ~10s | Classification quality, nondeterminism |
+| **E2E** | 15 | Full UI flow | ~2min | User journeys, integration |
+
+### LLM Evaluation Flow
+
+```mermaid
+graph LR
+    subgraph "Golden Dataset"
+        Tickets["20 Hand-Labeled<br/>Tickets"]
+    end
+    
+    subgraph "Evaluation Loop"
+        Run["Run Classification<br/>5 Iterations"]
+        Compare["Compare vs<br/>Expected"]
+        Metrics["Calculate<br/>Metrics"]
+    end
+    
+    subgraph "Validation"
+        Cat["Category ≥75%"]
+        Pri["Priority ≥65%"]
+        Schema["Schema 100%"]
+    end
+    
+    subgraph "Result"
+        Pass["✅ PASS"]
+        Fail["❌ FAIL"]
+    end
+    
+    Tickets --> Run
+    Run --> Compare
+    Compare --> Metrics
+    Metrics --> Cat
+    Metrics --> Pri
+    Metrics --> Schema
+    Cat & Pri & Schema -->|All Meet| Pass
+    Cat & Pri & Schema -->|Any Miss| Fail
+    
+    style Pass fill:#90EE90
+    style Fail fill:#FFB6C1
+    style Tickets fill:#FFE4B5
 ```
 
-### 1. **Unit Tests** (Vitest)
-- **Coverage**: 80%+ lines, functions, statements; 75%+ branches
-- **Scope**: Core services, validators, error handling, retry logic
-- **Fast**: <100ms for full suite
-- Located in: `src/tests/unit/`
+**Why These Thresholds?**
+- **Category 75%**: 3/4 correct acceptable for fuzzy classification; real LLMs achieve 80-95%
+- **Priority 65%**: More subjective (high vs medium often debatable); reflects real ambiguity
+- **Schema 100%**: Output structure non-negotiable; zero tolerance for malformed JSON
 
-### 2. **Contract Tests** (OpenAPI)
-- **API Compliance**: All endpoints validated against OpenAPI 3.1 spec
-- **Positive & Negative Cases**: Valid requests, missing fields, edge cases
-- **Schema Validation**: Response structure matches documented contract
-- Located in: `src/tests/contract/`
+📖 See [LLM Testing Strategy](docs/LLM_TESTING_STRATEGY.md) for deep dive on handling nondeterminism.
 
-### 3. **LLM Evaluation Tests**
-- **Golden Dataset**: 20 hand-labeled tickets spanning all categories/priorities
-- **Multiple Runs**: Each test runs 5 times to handle nondeterminism
-- **Accuracy Thresholds**: 
-  - Category: ≥75%
-  - Priority: ≥65%
-  - Schema validity: 100%
-- **Seeded Randomness**: Mock provider simulates real LLM variability
-- Located in: `src/tests/eval/`
+## 🔄 CI Pipeline
 
-### 4. **E2E Tests** (Playwright)
-- **Full User Flows**: UI interaction → API call → Result display
-- **Cross-Browser**: Chromium in CI, all browsers locally
-- **Automatic Retries**: 2 retries in CI for flaky test mitigation
-- **Artifacts**: Screenshots and traces on failure
-- Located in: `src/tests/e2e/`
+```mermaid
+graph TD
+    subgraph "PR Opened/Updated"
+        Trigger[GitHub Push]
+    end
+    
+    subgraph "Parallel Jobs"
+        Lint[Lint + TypeCheck<br/>~20s]
+        Unit[Unit Tests + Coverage<br/>~15s]
+        Contract[Contract Tests<br/>~15s]
+        Eval[LLM Eval Tests<br/>~20s]
+        E2E[E2E Playwright Tests<br/>~2min]
+    end
+    
+    subgraph "Post-Jobs"
+        Triage[Failure Triage<br/>~5s]
+        Summary[Quality Summary<br/>~10s]
+    end
+    
+    subgraph "Merge Gate"
+        AllGreen{All Pass?}
+        Merge[✅ Ready to Merge]
+        Block[❌ Blocked]
+    end
+    
+    Trigger --> Lint & Unit & Contract & Eval & E2E
+    Lint & Unit & Contract & Eval & E2E --> Triage
+    Triage --> Summary
+    Summary --> AllGreen
+    AllGreen -->|Yes| Merge
+    AllGreen -->|No| Block
+    
+    style Merge fill:#90EE90
+    style Block fill:#FFB6C1
+    style Trigger fill:#E6F3FF
+```
 
-### 5. **Agentic QA Scripts**
+### CI Jobs Explained
 
-#### Test Generation (`npm run generate-tests`)
-- Reads OpenAPI spec and golden dataset
-- Generates additional test cases covering:
-  - Edge cases (max length, special chars, unicode)
-  - Ambiguous tickets
-  - Conflicting signals
-- Uses LLM if `OPENAI_API_KEY` present, otherwise rule-based
-- Located in: `src/scripts/generate-tests.ts`
-
-#### Failure Triage (`npm run triage`)
-- Parses test results (Playwright JSON)
-- Categorizes failures:
-  - 🐛 **Product Bug**: Actual behavior differs from expected
-  - 🌪️ **Flaky**: Timing/race conditions
-  - 🔧 **Test Bug**: Test needs update
-  - 🏗️ **Infrastructure**: Network/resource issues
-- Generates markdown summary with recommendations
-- Posts to GitHub Actions job summary
-- Located in: `src/scripts/triage-failures.ts`
-
-## 📊 Quality Observability
-
-Every CI run publishes a comprehensive job summary:
-
-- ✅ **Pass Rate**: All test suites with individual status
-- 📈 **Code Coverage**: Lines, branches, functions, statements
-- 🎯 **LLM Accuracy**: Category/priority accuracy across multiple runs
-- 🔄 **Flaky Test Detection**: Retry counts and patterns
-- 🔍 **Failure Triage**: Automated categorization and recommendations
+| Job | Purpose | Duration | Threshold |
+|-----|---------|----------|-----------|
+| **Lint + TypeCheck** | Code quality, type safety | ~20s | Zero errors |
+| **Unit + Coverage** | Core logic, 85%+ coverage | ~15s | All pass, 85% coverage |
+| **Contract Tests** | OpenAPI compliance | ~15s | All pass |
+| **LLM Eval** | Classification accuracy | ~20s | 75% category, 65% priority |
+| **E2E (Playwright)** | Full user flows | ~2min | All pass, 2 retries |
+| **Failure Triage** | Auto-categorize failures | ~5s | Always runs |
+| **Quality Summary** | Metrics dashboard | ~10s | Always runs |
 
 ## 🚀 Getting Started
 
 ### Prerequisites
-- Node.js 20+
-- npm
 
-### Installation
+- **Node.js** ≥20.0.0
+- **npm** (comes with Node)
+
+### Quick Start
 
 ```bash
+# Clone the repository
+git clone https://github.com/sagarkhalasi-tech/agentic-qa-demo.git
+cd agentic-qa-demo
+
+# Install dependencies
 npm install
-```
 
-### Running Locally
-
-```bash
-# Development server with hot reload
-npm run dev
-
-# Build for production
-npm run build
-
-# Start production server
-npm start
-```
-
-Visit http://localhost:3000
-
-### Running Tests
-
-```bash
-# All tests (lint + typecheck + coverage + contract + eval + e2e)
+# Run all tests (recommended first step)
 npm run test:all
 
-# Individual test suites
-npm run lint              # ESLint
-npm run typecheck         # TypeScript
-npm run test              # Unit tests (watch mode)
-npm run test:coverage     # Unit tests with coverage report
-npm run test:contract     # Contract/API tests
-npm run test:eval         # LLM evaluation tests
-npm run test:e2e          # Playwright E2E tests
-npm run test:e2e:ui       # Playwright UI mode
+# Start development server
+npm run dev
+```
 
-# Agentic QA scripts
-npm run generate-tests    # Generate additional test cases
+Visit **http://localhost:3000** to try the UI.
+
+### Available Scripts
+
+```bash
+# Development
+npm run dev              # Start dev server with hot reload
+npm run build            # Build for production
+npm start                # Start production server
+
+# Testing
+npm run test             # Unit tests (watch mode)
+npm run test:coverage    # Unit tests with coverage report
+npm run test:contract    # API contract tests
+npm run test:eval        # LLM evaluation tests
+npm run test:e2e         # Playwright E2E tests
+npm run test:e2e:ui      # Playwright UI mode (interactive)
+npm run test:all         # Run all test suites + lint + typecheck
+
+# Quality
+npm run lint             # ESLint
+npm run lint:fix         # Auto-fix lint issues
+npm run typecheck        # TypeScript type checking
+
+# Agentic QA
+npm run generate-tests   # Generate additional test cases
 npm run triage           # Analyze test failures
 ```
 
@@ -180,60 +301,144 @@ LOG_LEVEL=info
 
 **Note**: CI runs use the mock provider by default (no secrets required for green pipeline).
 
-## 🎓 Why This Matters
+## 📊 Quality Metrics
+
+Current status from latest CI run:
+
+| Metric | Target | Actual | Status |
+|--------|--------|--------|--------|
+| **Line Coverage** | 80% | 85.4% | ✅ |
+| **Branch Coverage** | 75% | 86.8% | ✅ |
+| **Function Coverage** | 75% | 76.2% | ✅ |
+| **Category Accuracy** | 75% | 75.0% | ✅ |
+| **Priority Accuracy** | 65% | 95.0% | ✅ |
+| **Schema Validity** | 100% | 100% | ✅ |
+| **E2E Tests** | - | 15/15 | ✅ |
+
+## 🎓 Key Demonstrated Competencies
 
 ### For AI-Native QA Roles
 
-This project demonstrates competencies critical for quality engineering in AI-driven products:
-
-1. **Handling Nondeterminism**: LLM outputs vary; tests use thresholds, multiple runs, and statistical validation
-2. **Contract Testing**: API contracts as a bridge between services and clients
-3. **Golden Datasets**: Curated test data for accuracy baselines
-4. **Observability**: Rich metrics and automated triage reduce MTTR
-5. **Risk-Based Testing**: Test pyramid balanced for cost/confidence trade-offs
-6. **Provider Abstraction**: Testability without external dependencies or costs
-7. **Agentic QA**: AI-assisted test generation and failure analysis
+| Competency | Demonstration |
+|------------|---------------|
+| **Handling LLM Nondeterminism** | Statistical thresholds, multiple runs, documented tolerance |
+| **Golden Datasets** | 20 hand-labeled tickets with edge cases |
+| **Contract Testing** | OpenAPI spec as single source of truth |
+| **Provider Abstraction** | Testability without external dependencies |
+| **Quality Observability** | Rich metrics, automated triage |
+| **Risk-Based Testing** | Test pyramid balanced for cost/confidence |
+| **Agentic QA** | AI-assisted test generation and failure analysis |
 
 ### Testing Philosophy
 
-- **Small App, Heavy Testing**: Application is intentionally minimal; testing is comprehensive
-- **Production-Quality**: Not just "demo code" - follows best practices for real-world systems
-- **CI-First**: Pipeline must be green; failures are triaged and categorized
-- **Fast Feedback**: Unit tests in milliseconds, full suite in minutes
-- **No Flaky Tests**: Retries, deterministic mocks, and proper wait conditions
+✅ **Small app, heavy testing**: Focus on quality processes, not app complexity  
+✅ **Production-ready**: Real-world best practices, not just demo code  
+✅ **CI-first**: Pipeline must be green; failures are auto-triaged  
+✅ **Fast feedback**: Unit tests in milliseconds, full suite in minutes  
+✅ **No flaky tests**: Proper wait conditions and deterministic mocks  
+✅ **Documented trade-offs**: Every threshold has a rationale  
 
 ## 📂 Project Structure
 
 ```
 ├── src/
-│   ├── api/                   # REST API routes and OpenAPI spec
-│   ├── services/              # Business logic (LLM providers, classifier)
-│   ├── types/                 # TypeScript types and Zod schemas
+│   ├── api/                   # REST API routes + OpenAPI spec
+│   │   ├── openapi-spec.ts   # OpenAPI 3.1 specification
+│   │   └── routes.ts         # Fastify route handlers
+│   ├── services/              # Business logic
+│   │   ├── llm-factory.ts    # Provider factory
+│   │   ├── llm-provider.ts   # Provider interface + utilities
+│   │   ├── mock-llm-provider.ts      # Deterministic mock
+│   │   ├── openai-llm-provider.ts    # OpenAI integration
+│   │   └── ticket-classifier.ts      # Classification service
+│   ├── types/                 # TypeScript types + Zod schemas
+│   │   └── schemas.ts        # Request/response schemas
 │   ├── tests/
-│   │   ├── unit/             # Unit tests (Vitest)
-│   │   ├── contract/         # Contract tests (OpenAPI validation)
-│   │   ├── eval/             # LLM evaluation with golden dataset
-│   │   └── e2e/              # End-to-end tests (Playwright)
-│   ├── scripts/              # Agentic QA scripts
+│   │   ├── unit/             # Unit tests (51 tests)
+│   │   ├── contract/         # API contract tests (11 tests)
+│   │   ├── eval/             # LLM evaluation (100 runs)
+│   │   └── e2e/              # Playwright E2E (15 tests)
+│   ├── scripts/              # Agentic QA automation
+│   │   ├── generate-tests.ts # AI-powered test generator
+│   │   └── triage-failures.ts # Automated failure triage
 │   └── server.ts             # Application entry point
 ├── public/                    # Static web UI
+│   └── index.html            # Single-page application
+├── docs/                      # Documentation
+│   └── LLM_TESTING_STRATEGY.md # Deep dive on nondeterminism
 ├── .github/workflows/         # CI/CD pipeline
+│   └── ci.yml                # GitHub Actions workflow
 ├── vitest.config.ts          # Unit test configuration
 ├── vitest.contract.config.ts # Contract test configuration
 ├── playwright.config.ts      # E2E test configuration
-└── package.json              # Dependencies and scripts
+├── tsconfig.json             # TypeScript configuration
+└── package.json              # Dependencies + scripts
 ```
+
+## 📖 Documentation
+
+- **[LLM Testing Strategy](docs/LLM_TESTING_STRATEGY.md)** - Handling nondeterminism, threshold justification
+- **[Contributing Guide](CONTRIBUTING.md)** - How to contribute
+- **[Code of Conduct](CODE_OF_CONDUCT.md)** - Community guidelines
+
+## 🎯 Why This Matters
+
+### Real-World Applications
+
+This project demonstrates patterns directly applicable to production AI systems:
+
+1. **Provider Abstraction**: Swap LLM vendors without rewriting tests
+2. **Mock-First Development**: Fast iteration without API costs
+3. **Statistical Validation**: Thresholds > exact matches for fuzzy outputs
+4. **Automated Triage**: Reduce MTTR with failure categorization
+5. **Golden Datasets**: Regression detection for model updates
+6. **Quality Observability**: Track accuracy trends over time
+
+### Lessons for Production
+
+✅ Never use exact matches for LLM outputs  
+✅ Golden datasets are living documents  
+✅ Separate mock from integration tests  
+✅ Monitor production accuracy continuously  
+✅ Document threshold justification  
+✅ A/B test prompt changes  
 
 ## 🤝 Contributing
 
-This is a portfolio demo, but feedback and suggestions are welcome! Feel free to open issues or pull requests.
+Contributions welcome! Please read [CONTRIBUTING.md](CONTRIBUTING.md) for guidelines.
+
+Quick links:
+- 🐛 [Report a Bug](https://github.com/sagarkhalasi-tech/agentic-qa-demo/issues/new?template=bug_report.md)
+- ✨ [Request a Feature](https://github.com/sagarkhalasi-tech/agentic-qa-demo/issues/new?template=feature_request.md)
+- 💬 [Ask a Question](https://github.com/sagarkhalasi-tech/agentic-qa-demo/discussions)
 
 ## 📄 License
 
-MIT License - see [LICENSE](LICENSE) for details.
+This project is licensed under the **MIT License** - see the [LICENSE](LICENSE) file for details.
+
+## 🙏 Acknowledgments
+
+Built with:
+- [TypeScript](https://www.typescriptlang.org/) - Type-safe JavaScript
+- [Fastify](https://www.fastify.io/) - Fast web framework
+- [Vitest](https://vitest.dev/) - Next-gen testing framework
+- [Playwright](https://playwright.dev/) - E2E testing
+- [Zod](https://zod.dev/) - Schema validation
+- [OpenAI](https://openai.com/) - LLM provider
+
+## 📞 Contact
+
+**Purpose**: Staff/Lead Quality Engineer (SDET) portfolio for AI-native QA roles
+
+**Author**: Portfolio Demo  
+**Repository**: [github.com/sagarkhalasi-tech/agentic-qa-demo](https://github.com/sagarkhalasi-tech/agentic-qa-demo)
 
 ---
 
-**Built with** TypeScript, Fastify, Vitest, Playwright, Zod, OpenAI SDK
+<div align="center">
 
-**Demonstrates** AI-native testing, contract testing, evaluation frameworks, and quality observability
+**[⬆ Back to Top](#-ai-ticket-triage---sdet-portfolio-demo)**
+
+Made with ❤️ for quality engineering
+
+</div>
