@@ -2,15 +2,12 @@ import { ClassifyResponse, TicketCategory, TicketPriority } from '../types/schem
 import { LLMProvider } from './llm-provider.js';
 
 export class MockLLMProvider implements LLMProvider {
-  private callCount: number = 0;
-  
   constructor(private seed: number = 42, private simulateNondeterminism: boolean = false) {}
 
   async classify(ticketText: string): Promise<ClassifyResponse> {
     await new Promise(resolve => setTimeout(resolve, 50));
 
     const lowerText = ticketText.toLowerCase();
-    this.callCount++;
     
     const category = this.categorizeText(lowerText);
     const priority = this.prioritizeText(lowerText);

@@ -22,7 +22,11 @@
     "lint:fix": "eslint . --ext .ts,.tsx --fix",
     "typecheck": "tsc --noEmit",
     "triage": "tsx src/scripts/triage-failures.ts",
-    "generate-tests": "tsx src/scripts/generate-tests.ts"
+    "generate-tests": "tsx src/scripts/generate-tests.ts",
+    "coverage:gate": "tsx src/scripts/coverage-gate.ts",
+    "flaky:update": "tsx src/scripts/update-flaky-tracker.ts",
+    "eval:trend": "tsx src/scripts/update-eval-trend.ts",
+    "dashboard:build": "tsx src/scripts/build-reliability-dashboard.ts"
   },
   "keywords": [
     "ai",

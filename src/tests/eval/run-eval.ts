@@ -1,3 +1,5 @@
+import { mkdirSync, writeFileSync } from 'fs';
+import { join } from 'path';
 import { MockLLMProvider } from '../../services/mock-llm-provider.js';
 import { goldenDataset } from './golden-dataset.js';
 import { ClassifyResponse } from '../../types/schemas.js';
@@ -159,5 +161,18 @@ function isSchemaValid(result: ClassifyResponse): boolean {
 }
 
 const summary = await runEvaluation();
+
+const outDir = join(process.cwd(), 'reports', 'eval');
+mkdirSync(outDir, { recursive: true });
+writeFileSync(join(outDir, 'latest.json'), JSON.stringify({
+  timestamp: new Date().toISOString(),
+  categoryAccuracy: summary.categoryAccuracy,
+  priorityAccuracy: summary.priorityAccuracy,
+  schemaValidityRate: summary.schemaValidityRate,
+  overallAccuracy: summary.overallAccuracy,
+  runs: summary.runs,
+  totalTests: summary.totalTests,
+  passed: summary.passed
+}, null, 2));
 
 process.exit(summary.passed ? 0 : 1);
