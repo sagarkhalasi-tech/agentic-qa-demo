@@ -1,0 +1,16 @@
+node_modules/
+dist/
+coverage/
+.env
+.env.local
+
+playwright-report/
+test-results/
+playwright/.cache/
+
+*.log
+npm-debug.log*
+.DS_Store
+
+.vscode/
+.idea/
