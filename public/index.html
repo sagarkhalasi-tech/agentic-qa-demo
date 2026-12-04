@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AI Ticket Triage - Demo</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+    
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    
+    .container {
+      background: white;
+      border-radius: 12px;
+      padding: 40px;
+      max-width: 700px;
+      width: 100%;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+    }
+    
+    h1 {
+      color: #333;
+      margin-bottom: 10px;
+      font-size: 28px;
+    }
+    
+    .subtitle {
+      color: #666;
+      margin-bottom: 30px;
+      font-size: 14px;
+    }
+    
+    label {
+      display: block;
+      margin-bottom: 8px;
+      color: #555;
+      font-weight: 500;
+    }
+    
+    textarea {
+      width: 100%;
+      padding: 12px;
+      border: 2px solid #e0e0e0;
+      border-radius: 8px;
+      font-size: 15px;
+      font-family: inherit;
+      resize: vertical;
+      min-height: 120px;
+      transition: border-color 0.2s;
+    }
+    
+    textarea:focus {
+      outline: none;
+      border-color: #667eea;
+    }
+    
+    button {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+      border: none;
+      padding: 14px 32px;
+      border-radius: 8px;
+      font-size: 16px;
+      font-weight: 600;
+      cursor: pointer;
+      margin-top: 20px;
+      transition: transform 0.2s, box-shadow 0.2s;
+    }
+    
+    button:hover:not(:disabled) {
+      transform: translateY(-2px);
+      box-shadow: 0 10px 20px rgba(102, 126, 234, 0.4);
+    }
+    
+    button:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+    
+    .result {
+      margin-top: 30px;
+      padding: 20px;
+      background: #f8f9fa;
+      border-radius: 8px;
+      border-left: 4px solid #667eea;
+    }
+    
+    .result h2 {
+      color: #333;
+      margin-bottom: 15px;
+      font-size: 20px;
+    }
+    
+    .result-item {
+      margin-bottom: 12px;
+      display: flex;
+      align-items: baseline;
+    }
+    
+    .result-label {
+      font-weight: 600;
+      color: #555;
+      margin-right: 8px;
+      min-width: 100px;
+    }
+    
+    .result-value {
+      color: #333;
+    }
+    
+    .badge {
+      display: inline-block;
+      padding: 4px 12px;
+      border-radius: 12px;
+      font-size: 13px;
+      font-weight: 600;
+    }
+    
+    .badge-critical { background: #fee; color: #c33; }
+    .badge-high { background: #ffe; color: #c93; }
+    .badge-medium { background: #eff; color: #39c; }
+    .badge-low { background: #efe; color: #3c3; }
+    
+    .error {
+      margin-top: 20px;
+      padding: 15px;
+      background: #fee;
+      border-left: 4px solid #c33;
+      border-radius: 8px;
+      color: #c33;
+    }
+    
+    .loading {
+      display: inline-block;
+      width: 20px;
+      height: 20px;
+      border: 3px solid rgba(255,255,255,.3);
+      border-radius: 50%;
+      border-top-color: white;
+      animation: spin 1s linear infinite;
+      margin-left: 10px;
+      vertical-align: middle;
+    }
+    
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+    
+    .examples {
+      margin-top: 20px;
+      padding: 15px;
+      background: #f0f4ff;
+      border-radius: 8px;
+    }
+    
+    .examples h3 {
+      font-size: 14px;
+      color: #667eea;
+      margin-bottom: 10px;
+    }
+    
+    .example-link {
+      display: inline-block;
+      margin: 5px 10px 5px 0;
+      padding: 6px 12px;
+      background: white;
+      border: 1px solid #667eea;
+      border-radius: 6px;
+      color: #667eea;
+      text-decoration: none;
+      font-size: 13px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    
+    .example-link:hover {
+      background: #667eea;
+      color: white;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>🎫 AI Ticket Triage</h1>
+    <p class="subtitle">Classify support tickets using AI</p>
+    
+    <div class="examples">
+      <h3>Try an example:</h3>
+      <a class="example-link" data-example="login">Login issue</a>
+      <a class="example-link" data-example="billing">Billing problem</a>
+      <a class="example-link" data-example="bug">Bug report</a>
+      <a class="example-link" data-example="feature">Feature request</a>
+    </div>
+    
+    <form id="classifyForm">
+      <label for="ticketText">Ticket Text:</label>
+      <textarea 
+        id="ticketText" 
+        name="text" 
+        placeholder="Enter your support ticket text here..."
+        required
+        data-testid="ticket-input"
+      ></textarea>
+      
+      <button type="submit" id="submitBtn" data-testid="classify-button">
+        Classify Ticket
+      </button>
+    </form>
+    
+    <div id="result" style="display: none;" data-testid="result-container"></div>
+    <div id="error" class="error" style="display: none;" data-testid="error-container"></div>
+  </div>
+
+  <script>
+    const examples = {
+      login: "I cannot log into my account. When I enter my password, it says it's incorrect, but I'm sure it's right. This is urgent as I need to access my files for a client meeting.",
+      billing: "I was charged twice for my subscription this month. Can I get a refund for the duplicate charge? My invoice number is INV-2024-001.",
+      bug: "The export feature is broken. When I try to export my data as CSV, the file downloads but it's empty. This happens every time I try it.",
+      feature: "It would be great if you could add dark mode to the application. Many users work at night and would appreciate this feature."
+    };
+    
+    const form = document.getElementById('classifyForm');
+    const textarea = document.getElementById('ticketText');
+    const submitBtn = document.getElementById('submitBtn');
+    const resultDiv = document.getElementById('result');
+    const errorDiv = document.getElementById('error');
+    
+    document.querySelectorAll('.example-link').forEach(link => {
+      link.addEventListener('click', (e) => {
+        e.preventDefault();
+        const example = e.target.dataset.example;
+        textarea.value = examples[example];
+        textarea.focus();
+      });
+    });
+    
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      
+      const text = textarea.value.trim();
+      if (!text) return;
+      
+      submitBtn.disabled = true;
+      submitBtn.innerHTML = 'Classifying<span class="loading"></span>';
+      resultDiv.style.display = 'none';
+      errorDiv.style.display = 'none';
+      
+      try {
+        const response = await fetch('/api/classify', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ text })
+        });
+        
+        if (!response.ok) {
+          const error = await response.json();
+          throw new Error(error.error || 'Classification failed');
+        }
+        
+        const result = await response.json();
+        displayResult(result);
+        
+      } catch (error) {
+        errorDiv.textContent = error.message;
+        errorDiv.style.display = 'block';
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.textContent = 'Classify Ticket';
+      }
+    });
+    
+    function displayResult(result) {
+      resultDiv.innerHTML = `
+        <h2>Classification Result</h2>
+        <div class="result-item">
+          <span class="result-label">Category:</span>
+          <span class="result-value" data-testid="result-category">${result.category}</span>
+        </div>
+        <div class="result-item">
+          <span class="result-label">Priority:</span>
+          <span class="badge badge-${result.priority}" data-testid="result-priority">${result.priority}</span>
+        </div>
+        <div class="result-item">
+          <span class="result-label">Confidence:</span>
+          <span class="result-value" data-testid="result-confidence">${(result.confidence * 100).toFixed(1)}%</span>
+        </div>
+        <div class="result-item">
+          <span class="result-label">Summary:</span>
+          <span class="result-value" data-testid="result-summary">${result.summary}</span>
+        </div>
+      `;
+      resultDiv.style.display = 'block';
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,222 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  quality:
+    name: Quality Checks
+    runs-on: ubuntu-latest
+    
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+      
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+      
+      - name: Install dependencies
+        run: npm ci
+      
+      - name: Lint
+        run: npm run lint
+      
+      - name: Type check
+        run: npm run typecheck
+
+  test-unit:
+    name: Unit Tests with Coverage
+    runs-on: ubuntu-latest
+    
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+      
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+      
+      - name: Install dependencies
+        run: npm ci
+      
+      - name: Run unit tests with coverage
+        run: npm run test:coverage
+      
+      - name: Upload coverage reports
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: coverage-report
+          path: coverage/
+
+  test-contract:
+    name: Contract Tests
+    runs-on: ubuntu-latest
+    
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+      
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+      
+      - name: Install dependencies
+        run: npm ci
+      
+      - name: Run contract tests
+        run: npm run test:contract
+
+  test-eval:
+    name: LLM Evaluation Tests
+    runs-on: ubuntu-latest
+    
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+      
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+      
+      - name: Install dependencies
+        run: npm ci
+      
+      - name: Run LLM evaluation tests
+        run: npm run test:eval
+
+  test-e2e:
+    name: E2E Tests (Playwright)
+    runs-on: ubuntu-latest
+    
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+      
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+      
+      - name: Install dependencies
+        run: npm ci
+      
+      - name: Install Playwright browsers
+        run: npx playwright install --with-deps chromium
+      
+      - name: Build application
+        run: npm run build
+      
+      - name: Run E2E tests
+        run: npm run test:e2e
+      
+      - name: Upload Playwright report
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: playwright-report
+          path: playwright-report/
+      
+      - name: Upload test results
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: playwright-results
+          path: test-results/
+
+  triage:
+    name: Failure Triage
+    runs-on: ubuntu-latest
+    needs: [quality, test-unit, test-contract, test-eval, test-e2e]
+    if: always()
+    
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+      
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+      
+      - name: Install dependencies
+        run: npm ci
+      
+      - name: Download Playwright results
+        uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          name: playwright-results
+          path: test-results/
+      
+      - name: Run failure triage
+        run: npm run triage
+
+  summary:
+    name: Quality Summary
+    runs-on: ubuntu-latest
+    needs: [quality, test-unit, test-contract, test-eval, test-e2e]
+    if: always()
+    
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+      
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+      
+      - name: Install dependencies
+        run: npm ci
+      
+      - name: Download coverage
+        uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          name: coverage-report
+          path: coverage/
+      
+      - name: Generate quality summary
+        run: |
+          echo "# 📊 Quality Metrics Summary" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "## Test Results" >> $GITHUB_STEP_SUMMARY
+          echo "✅ **Lint**: ${{ needs.quality.result }}" >> $GITHUB_STEP_SUMMARY
+          echo "✅ **Type Check**: ${{ needs.quality.result }}" >> $GITHUB_STEP_SUMMARY
+          echo "✅ **Unit Tests**: ${{ needs.test-unit.result }}" >> $GITHUB_STEP_SUMMARY
+          echo "✅ **Contract Tests**: ${{ needs.test-contract.result }}" >> $GITHUB_STEP_SUMMARY
+          echo "✅ **LLM Evaluation**: ${{ needs.test-eval.result }}" >> $GITHUB_STEP_SUMMARY
+          echo "✅ **E2E Tests**: ${{ needs.test-e2e.result }}" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          
+          if [ -f "coverage/coverage-summary.json" ]; then
+            echo "## Code Coverage" >> $GITHUB_STEP_SUMMARY
+            echo '```json' >> $GITHUB_STEP_SUMMARY
+            cat coverage/coverage-summary.json >> $GITHUB_STEP_SUMMARY
+            echo '```' >> $GITHUB_STEP_SUMMARY
+          fi
+          
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "## Testing Strategy" >> $GITHUB_STEP_SUMMARY
+          echo "This project demonstrates comprehensive testing for AI-native QA:" >> $GITHUB_STEP_SUMMARY
+          echo "- 🧪 **Unit tests** with high coverage thresholds" >> $GITHUB_STEP_SUMMARY
+          echo "- 📋 **Contract tests** validating OpenAPI compliance" >> $GITHUB_STEP_SUMMARY
+          echo "- 🎯 **LLM evaluation** with golden dataset and accuracy thresholds" >> $GITHUB_STEP_SUMMARY
+          echo "- 🎭 **E2E tests** with Playwright and automatic retries" >> $GITHUB_STEP_SUMMARY
+          echo "- 🔍 **Automated triage** for failure categorization" >> $GITHUB_STEP_SUMMARY
