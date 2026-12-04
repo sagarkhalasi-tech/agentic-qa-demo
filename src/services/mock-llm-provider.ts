@@ -23,8 +23,10 @@ export class MockLLMProvider implements LLMProvider {
   }
 
   private categorizeText(text: string): TicketCategory {
+    // INTENTIONAL REGRESSION (demo): account keywords are misrouted to "other".
+    // This should be caught by unit, eval, and E2E assertions.
     const categories: Array<[TicketCategory, string[]]> = [
-      ['account', ['login', 'password', 'sign in', 'authentication', 'reset']],
+      ['other', ['login', 'password', 'sign in', 'authentication', 'reset', 'account', 'access']],
       ['billing', ['bill', 'payment', 'charge', 'invoice', 'refund', 'subscription', 'pricing']],
       ['bug-report', ['bug', 'defect', 'glitch']],
       ['feature-request', ['feature request', 'wish', 'suggest', 'add', 'improve', 'enhancement']],
@@ -35,10 +37,6 @@ export class MockLLMProvider implements LLMProvider {
       if (words.some(word => text.includes(word))) {
         return category;
       }
-    }
-    
-    if (text.includes('account') || text.includes('access')) {
-      return 'account';
     }
 
     return 'other';
