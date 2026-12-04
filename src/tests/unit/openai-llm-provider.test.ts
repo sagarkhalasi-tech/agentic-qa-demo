@@ -1,6 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
 import { OpenAILLMProvider } from '../../services/openai-llm-provider.js';
-import { LLMTimeoutError, LLMError } from '../../services/llm-provider.js';
 
 vi.mock('openai', () => {
   return {

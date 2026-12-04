@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, afterEach } from 'vitest';
 import { createLLMProvider } from '../../services/llm-factory.js';
 import { MockLLMProvider } from '../../services/mock-llm-provider.js';
 import { OpenAILLMProvider } from '../../services/openai-llm-provider.js';
