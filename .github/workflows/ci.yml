@@ -50,6 +50,9 @@ jobs:
       - name: Run unit tests with coverage
         run: npm run test:coverage
       
+      - name: Coverage gate
+        run: npm run coverage:gate
+      
       - name: Upload coverage reports
         uses: actions/upload-artifact@v4
         if: always()
@@ -96,6 +99,17 @@ jobs:
       
       - name: Run LLM evaluation tests
         run: npm run test:eval
+      
+      - name: Update eval trend report
+        if: always()
+        run: npm run eval:trend
+      
+      - name: Upload eval reports
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: eval-report
+          path: reports/eval/
 
   test-e2e:
     name: E2E Tests (Playwright)
@@ -123,6 +137,10 @@ jobs:
       - name: Run E2E tests
         run: npm run test:e2e
       
+      - name: Update flaky tracker
+        if: always()
+        run: npm run flaky:update
+      
       - name: Upload Playwright report
         uses: actions/upload-artifact@v4
         if: always()
@@ -136,6 +154,13 @@ jobs:
         with:
           name: playwright-results
           path: test-results/
+      
+      - name: Upload flaky tracker
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: flaky-report
+          path: reports/flaky/
 
   triage:
     name: Failure Triage
@@ -192,31 +217,44 @@ jobs:
           name: coverage-report
           path: coverage/
       
+      - name: Download eval report
+        uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          name: eval-report
+          path: reports/eval/
+      
+      - name: Download flaky report
+        uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          name: flaky-report
+          path: reports/flaky/
+      
+      - name: Build reliability dashboard
+        if: always()
+        run: npm run dashboard:build
+      
+      - name: Upload reliability dashboard
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: reliability-dashboard
+          path: public/dashboard/
+      
       - name: Generate quality summary
         run: |
           echo "# 📊 Quality Metrics Summary" >> $GITHUB_STEP_SUMMARY
           echo "" >> $GITHUB_STEP_SUMMARY
           echo "## Test Results" >> $GITHUB_STEP_SUMMARY
-          echo "✅ **Lint**: ${{ needs.quality.result }}" >> $GITHUB_STEP_SUMMARY
-          echo "✅ **Type Check**: ${{ needs.quality.result }}" >> $GITHUB_STEP_SUMMARY
-          echo "✅ **Unit Tests**: ${{ needs.test-unit.result }}" >> $GITHUB_STEP_SUMMARY
-          echo "✅ **Contract Tests**: ${{ needs.test-contract.result }}" >> $GITHUB_STEP_SUMMARY
-          echo "✅ **LLM Evaluation**: ${{ needs.test-eval.result }}" >> $GITHUB_STEP_SUMMARY
-          echo "✅ **E2E Tests**: ${{ needs.test-e2e.result }}" >> $GITHUB_STEP_SUMMARY
+          echo "- **Lint/Typecheck**: ${{ needs.quality.result }}" >> $GITHUB_STEP_SUMMARY
+          echo "- **Unit Tests + Coverage Gate**: ${{ needs.test-unit.result }}" >> $GITHUB_STEP_SUMMARY
+          echo "- **Contract Tests**: ${{ needs.test-contract.result }}" >> $GITHUB_STEP_SUMMARY
+          echo "- **LLM Evaluation**: ${{ needs.test-eval.result }}" >> $GITHUB_STEP_SUMMARY
+          echo "- **E2E Tests**: ${{ needs.test-e2e.result }}" >> $GITHUB_STEP_SUMMARY
           echo "" >> $GITHUB_STEP_SUMMARY
-          
-          if [ -f "coverage/coverage-summary.json" ]; then
-            echo "## Code Coverage" >> $GITHUB_STEP_SUMMARY
-            echo '```json' >> $GITHUB_STEP_SUMMARY
-            cat coverage/coverage-summary.json >> $GITHUB_STEP_SUMMARY
-            echo '```' >> $GITHUB_STEP_SUMMARY
-          fi
-          
-          echo "" >> $GITHUB_STEP_SUMMARY
-          echo "## Testing Strategy" >> $GITHUB_STEP_SUMMARY
-          echo "This project demonstrates comprehensive testing for AI-native QA:" >> $GITHUB_STEP_SUMMARY
-          echo "- 🧪 **Unit tests** with high coverage thresholds" >> $GITHUB_STEP_SUMMARY
-          echo "- 📋 **Contract tests** validating OpenAPI compliance" >> $GITHUB_STEP_SUMMARY
-          echo "- 🎯 **LLM evaluation** with golden dataset and accuracy thresholds" >> $GITHUB_STEP_SUMMARY
-          echo "- 🎭 **E2E tests** with Playwright and automatic retries" >> $GITHUB_STEP_SUMMARY
-          echo "- 🔍 **Automated triage** for failure categorization" >> $GITHUB_STEP_SUMMARY
+          echo "## Observability" >> $GITHUB_STEP_SUMMARY
+          echo "- Coverage gate enforced in unit job" >> $GITHUB_STEP_SUMMARY
+          echo "- Eval trend report uploaded as artifact" >> $GITHUB_STEP_SUMMARY
+          echo "- Flaky/quarantine tracker uploaded as artifact" >> $GITHUB_STEP_SUMMARY
+          echo "- Reliability dashboard artifact: \`reliability-dashboard\`" >> $GITHUB_STEP_SUMMARY
